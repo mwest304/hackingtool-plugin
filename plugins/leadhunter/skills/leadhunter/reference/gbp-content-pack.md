@@ -40,7 +40,7 @@ review — that's against Google's rules and can get your profile pulled.
 > about a minute: [REVIEW LINK]
 >
 > Thanks a lot,
-> Michael West
+> Michael Westfall
 > Blackridge Builders · (304) 405-2106
 
 ### In person / leave-behind line

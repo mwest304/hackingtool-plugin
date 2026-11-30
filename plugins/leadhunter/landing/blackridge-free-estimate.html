@@ -109,8 +109,8 @@
   </section>
 
   <section class="storm">
-    <b>Storm came through?</b> We're doing <b>free roof &amp; siding inspections</b> after the
-    recent wind &amp; hail across north-central WV. We'll check it honest and tell you straight —
+    <b>Storm damage?</b> Call or text for a <b>free roof &amp; siding inspection</b> anywhere in
+    north-central WV. We'll check it honest and tell you straight —
     you're fine, or here's what it needs. No charge.
   </section>
 
@@ -135,8 +135,10 @@
   <section class="form-sec">
     <h3>Get Your Free Estimate</h3>
     <p class="lead">Tell us what you need. We'll get right back to you.</p>
-    <!-- SETUP: replace FORMSPREE_ENDPOINT with your free form URL from formspree.io -->
-    <form action="FORMSPREE_ENDPOINT" method="POST">
+    <!-- SETUP: replace FORMSPREE_ENDPOINT with your free form URL from formspree.io.
+         Until you do, the script below hides the form and shows call/text instead,
+         so no lead ever hits a dead form. -->
+    <form id="estimate-form" action="FORMSPREE_ENDPOINT" method="POST">
       <div class="field">
         <label for="name">Your name</label>
         <input id="name" name="name" type="text" autocomplete="name" required>
@@ -175,18 +177,31 @@
       </div>
       <button class="submit" type="submit">Request My Free Estimate</button>
     </form>
+    <div id="form-fallback" style="display:none">
+      <a class="submit" style="display:block;text-align:center;text-decoration:none;margin-bottom:12px" href="tel:+13044052106">📞 Call (304) 405-2106</a>
+      <a class="submit" style="display:block;text-align:center;text-decoration:none" href="sms:+13044052106">💬 Text Us Your Project</a>
+    </div>
+    <script>
+      (function(){
+        var f=document.getElementById('estimate-form');
+        if(f && f.getAttribute('action').indexOf('FORMSPREE_ENDPOINT')!==-1){
+          f.style.display='none';
+          document.getElementById('form-fallback').style.display='block';
+        }
+      })();
+    </script>
   </section>
 
 </main>
 
 <footer class="wrap">
   <div class="name">BLACKRIDGE BUILDERS</div>
-  <p>Michael West, Owner &nbsp;•&nbsp; Fairmont, WV<br>
+  <p>Michael Westfall, Owner &nbsp;•&nbsp; Fairmont, WV<br>
      <a href="tel:+13044052106">(304) 405-2106</a> &nbsp;•&nbsp;
      <a href="mailto:blackridgewv@outlook.com">blackridgewv@outlook.com</a> &nbsp;•&nbsp;
      blackridgebuilderswv.com</p>
-  <!-- SETUP: WV requires your contractor license # on advertising if you're licensed. Replace the bracket below, or delete this line if not applicable. -->
-  <p style="color:#9CA3AF;font-size:12px;">WV Contractor License&nbsp;#[ADD&nbsp;LICENSE&nbsp;#] &nbsp;•&nbsp; Serving Fairmont, Morgantown, Clarksburg &amp; north-central WV.</p>
+  <!-- SETUP: if you hold a WV contractor license, add it here, e.g. "WV Contractor License #WV000000 • " (confirm ad rules with the WV Division of Labor). -->
+  <p style="color:#9CA3AF;font-size:12px;">Serving Fairmont, Morgantown, Clarksburg &amp; north-central WV.</p>
 </footer>
 
 </body>

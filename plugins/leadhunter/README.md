@@ -57,4 +57,4 @@ Real leads are written to `leads/leads.jsonl` and `leads/leads.csv`, which are
 
 ---
 
-*Built for Michael West / Blackridge Builders. (304) 405-2106 · blackridgebuilderswv.com*
+*Built for Michael Westfall / Blackridge Builders. (304) 405-2106 · blackridgebuilderswv.com*
