@@ -399,7 +399,7 @@ def cmd_draft(args, cfg):
         f"If it's something we can knock out, great; if not, I'll point you to the right person.\n\n"
         f"Best way to reach me is {b['phone']} or {b['email']}. "
         f"What's your timeline looking like?\n\n"
-        f"— Michael West\n{b['name']} | {b['tagline']}\n{b['phone']} | {b['website']}"
+        f"— Michael Westfall\n{b['name']} | {b['tagline']}\n{b['phone']} | {b['website']}"
     )
     if args.json:
         emit({"id": lead["id"], "draft": msg}, True)
