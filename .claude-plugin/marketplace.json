@@ -18,7 +18,7 @@
     {
       "name": "prompt-sharpener",
       "source": "./mods/prompt-sharpener",
-      "description": "Sharpens every prompt into a clear brief (goal, deliverable, done-when, fastest path); /sharpen rewrites a rough prompt in full and sends it.",
+      "description": "Sharpens every prompt into a clear brief, loads a brain of your own files (you, the business, how you work) as context, and /sharpen rewrites a rough prompt in full and sends it.",
       "category": "productivity",
       "tags": ["prompts", "productivity", "mod"]
     }

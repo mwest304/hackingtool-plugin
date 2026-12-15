@@ -1,4 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
+import type { On } from 'claude-code'
 
 // Nothing sits beneath the plugin: each hook here stands for the engine.
 const BASE = [
@@ -26,20 +27,69 @@ const COMPOSE = {
   traits: [],
 }
 
-test('the brief protocol is added to the system prompt by default', async ($, on) => {
+const ROOT = '/home/m/.claude/brain'
+
+const BRAIN: Record<string, string> = {
+  'INDEX.md': '# Brain Index\n> Purpose: map · Updated: 2026-12-01 · Status: confirmed',
+  '01-me/profile.md': '# Profile\nName: Michael West',
+  '02-working-together/chip.md': '# Chip\nCall sign: Chip',
+  '03-business/blackridge/pricing.md':
+    '# Pricing\n> Purpose: prices · Updated: 2026-12-01 · Status: needs input\n| Decks | 25.00 / sq ft |',
+  '03-business/syntrix/company.md': '# Syntrix\nBasic 299 setup',
+  '99-inbox/inbox.md': '# Inbox\n> Purpose: unfiled · Updated: 2026-12-01 · Status: confirmed',
+}
+
+// The environment and file system as the engine would answer them.
+const mountBrain = (on: On, files: Record<string, string> | null) => {
+  const writes: { path: string; text: string }[] = []
+  mock.env(on, { HOME: '/home/m' })
   mock.store(on)
+
+  on('fs.exists', (_, e) => ({
+    value: files !== null && e.path === `${ROOT}/INDEX.md`,
+  }))
+  on('fs.stat', (_, e) => ({
+    value: { kind: 'dir' as const, size: 0, mtimeMs: 0, isLink: false, realPath: e.path },
+  }))
+  on('fs.list', (_, e) => {
+    const rel = e.path === ROOT ? '' : e.path.slice(ROOT.length + 1)
+    const names = new Map<string, 'file' | 'dir'>()
+
+    for (const path of Object.keys(files ?? {})) {
+      if (rel !== '' && !path.startsWith(`${rel}/`)) {
+        continue
+      }
+      const rest = rel === '' ? path : path.slice(rel.length + 1)
+      const [head, ...tail] = rest.split('/')
+      names.set(head ?? '', tail.length > 0 ? 'dir' : 'file')
+    }
+
+    return {
+      value: [...names].map(([name, kind]) => ({ name, kind, size: 1, mtimeMs: 0, isLink: false })),
+    }
+  })
+  on('fs.read', (_, e) => ({ value: (files ?? {})[e.path.slice(ROOT.length + 1)] ?? '' }))
+  on('fs.write', (_, e) => {
+    writes.push({ path: e.path, text: e.text })
+
+    return { value: undefined }
+  })
+
+  return writes
+}
+
+test('the brief protocol is added to the system prompt by default', async ($, on) => {
+  mountBrain(on, null)
   on('prompt.compose', () => ({ sections: BASE }))
 
   const { sections } = await $.prompt.compose(COMPOSE)
 
-  expect(sections.length).toBe(2)
-  expect(sections[1]?.id).toBe('prompt-sharpener:brief')
-  expect(sections[1]?.scope).toBe('session')
+  expect(sections.map(section => section.id)).toEqual(['intro', 'prompt-sharpener:brief'])
   expect(sections[1]?.text).toMatch(/Brief:/)
 })
 
 test('/sharpener off drops the protocol; on brings it back', async ($, on) => {
-  mock.store(on)
+  mountBrain(on, null)
   on('prompt.compose', () => ({ sections: BASE }))
 
   const off = await $.command.run({ ...RUN, command: 'sharpener', args: 'off' })
@@ -50,14 +100,62 @@ test('/sharpener off drops the protocol; on brings it back', async ($, on) => {
   expect((await $.prompt.compose(COMPOSE)).sections.length).toBe(2)
 })
 
-test('/sharpen rewrites with one model call and sends the result', async ($, on) => {
-  mock.store(on)
+test('the brain core rides in the system prompt; the rest is named, not pasted', async ($, on) => {
+  mountBrain(on, BRAIN)
+  on('prompt.compose', () => ({ sections: BASE }))
+
+  const { sections } = await $.prompt.compose(COMPOSE)
+  const brain = sections.find(section => section.id === 'prompt-sharpener:brain')
+
+  expect(brain?.text).toMatch(/Name: Michael West/)
+  expect(brain?.text).toMatch(/Call sign: Chip/)
+  expect(brain?.text).toMatch(/\/home\/m\/\.claude\/brain\/03-business\/blackridge\/pricing\.md/)
+  expect(brain?.text).not.toMatch(/25\.00 \/ sq ft/)
+})
+
+test('/brain off keeps the brain out of the prompt', async ($, on) => {
+  mountBrain(on, BRAIN)
+  on('prompt.compose', () => ({ sections: BASE }))
+
+  await $.command.run({ ...RUN, command: 'brain', args: 'off' })
+  const { sections } = await $.prompt.compose(COMPOSE)
+
+  expect(sections.some(section => section.id === 'prompt-sharpener:brain')).toBe(false)
+})
+
+test('/brain add files a fact in its home file and bumps the date', async ($, on) => {
+  const writes = mountBrain(on, BRAIN)
+  const clock = mock.clock(on, { now: Date.parse('2026-12-15T12:00:00Z') })
+  void clock
+
+  const ran = await $.command.run({ ...RUN, command: 'brain', args: 'add pricing Gutters are 150.00 per house' })
+
+  expect(ran.text).toMatch(/Filed in 03-business\/blackridge\/pricing\.md/)
+  expect(writes[0]?.path).toBe(`${ROOT}/03-business/blackridge/pricing.md`)
+  expect(writes[0]?.text).toMatch(/Updated: 2026-12-15/)
+  expect(writes[0]?.text).toMatch(/- Gutters are 150\.00 per house \(added 2026-12-15\)\n$/)
+})
+
+test('/brain add with no home for the subject goes to the inbox', async ($, on) => {
+  const writes = mountBrain(on, BRAIN)
+  mock.clock(on, { now: Date.parse('2026-12-15T12:00:00Z') })
+
+  const ran = await $.command.run({ ...RUN, command: 'brain', args: 'add suppliers Lumber from 84' })
+
+  expect(ran.text).toMatch(/99-inbox\/inbox\.md/)
+  expect(writes[0]?.text).toMatch(/- \[suppliers\] Lumber from 84 \(added 2026-12-15\)/)
+})
+
+test('/sharpen rewrites with the brain and sends the result', async ($, on) => {
+  mountBrain(on, BRAIN)
   const clock = mock.clock(on)
   const sent: string[] = []
+  let system = ''
   let ask = ''
 
   on('model.complete', (_, e) => {
-    ask = typeof e.prompt === 'string' ? e.prompt : ''
+    ask = e.prompt
+    system = e.system ?? ''
 
     return {
       value: {
@@ -78,21 +176,18 @@ test('/sharpen rewrites with one model call and sends the result', async ($, on)
   await clock.advance(100)
 
   expect(ask).toMatch(/quote a deck 12x16/)
+  expect(system).toMatch(/25\.00 \/ sq ft/)
   expect(sent).toEqual(['Goal: a deck estimate.\nDone when:\n- priced by line item'])
-  expect(ran.text).toMatch(/Sharpened and sent/)
+  expect(ran.text).toMatch(/Sharpened and sent \(sonnet \+ brain/)
 })
 
 test('/sharpen --draft shows the rewrite and sends nothing', async ($, on) => {
-  mock.store(on)
+  mountBrain(on, null)
   const clock = mock.clock(on)
   const sent: string[] = []
 
   on('model.complete', () => ({
-    value: {
-      isAnswered: true,
-      text: 'Goal: a deck estimate.',
-      usage: usage(900, 40),
-    },
+    value: { isAnswered: true, text: 'Goal: a deck estimate.', usage: usage(900, 40) },
   }))
   on('prompt.submit', (_, e) => {
     sent.push(e.text)
@@ -108,7 +203,7 @@ test('/sharpen --draft shows the rewrite and sends nothing', async ($, on) => {
 })
 
 test('a failed rewrite sends nothing and says so', async ($, on) => {
-  mock.store(on)
+  mountBrain(on, null)
   const clock = mock.clock(on)
   const sent: string[] = []
 

@@ -1,11 +1,23 @@
 # prompt-sharpener
 
-Turns rough prompts into clear, complete briefs so the agent does the right job on the first try, by the fastest and cheapest path.
+Turns rough prompts into clear, complete briefs so the agent does the right job on the first try, by the fastest and cheapest path, using a **brain** of your own files for context.
 
-## Two layers
+## Three parts
 
-1. **Always on (no extra model calls).** A short protocol in the system prompt. Before acting, Claude turns each request into a brief: goal, deliverable, done-when, constraints, missing details, fastest path. On real tasks the reply opens with a one-to-three-line **Brief:** so you can catch a misread early. Quick questions skip it.
-2. **On demand: `/sharpen <rough prompt>`.** One Sonnet call rewrites the prompt in full (Goal, Context, Deliverable, Requirements, Done when, Fastest path, Verify, Open questions), shows the token cost, and sends the result as your prompt.
+1. **The brief (always on, no extra model calls).** A short protocol in the system prompt. Before acting, Claude turns each request into a brief: goal, deliverable, done-when, constraints, missing details, fastest path. Real tasks open with a one-to-three-line **Brief:** so a misread is caught early. Quick questions skip it.
+2. **The brain.** A folder of markdown files: who you are, the business, life, how you process work, how you and Claude work together. Its core files (`INDEX.md`, `01-*`, `02-*`) ride in the system prompt on every request; the rest are listed there so Claude reads them when a task needs them.
+3. **`/sharpen <rough prompt>`.** One Sonnet call rewrites the prompt in full with the whole brain as context (Goal, Context, Deliverable, Requirements, Done when, Fastest path, Verify, Open questions), shows the token count, and sends it as your prompt.
+
+## Where the brain is found
+
+First match wins, a folder holding `INDEX.md`:
+
+1. `$CLAUDE_BRAIN_DIR` (set it in the `env` block of `~/.claude/settings.json`)
+2. `~/.claude/brain`
+3. `../blackridge-brain` (beside the working folder, as a cloud session clones it)
+4. `~/blackridge-brain`
+
+Keep the brain in a **private** repository and clone it to one of those places.
 
 ## Commands
 
@@ -15,8 +27,11 @@ Turns rough prompts into clear, complete briefs so the agent does the right job 
 | `/sharpen --draft <rough prompt>` | Rewrite it and show it, without sending |
 | `/sharpener on` / `off` | Turn the always-on brief on or off (remembered across sessions) |
 | `/sharpener` | Show usage and the current state |
+| `/brain` | Where the brain is and what it holds (● every request, ○ on demand) |
+| `/brain add <subject> <fact>` | File a fact in its home file, e.g. `/brain add pricing Gutters are 150.00`; no home → `99-inbox/inbox.md` |
+| `/brain on` / `off` | Load the brain or not |
 
-The status line shows `✦ sharpener on` while the always-on layer is active.
+The status line shows `✦ sharpener on · brain on` while both are active.
 
 ## Install
 

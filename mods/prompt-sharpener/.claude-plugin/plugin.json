@@ -1,5 +1,5 @@
 {
   "name": "prompt-sharpener",
-  "version": "0.1.0",
-  "description": "Sharpens every prompt into a clear brief (goal, deliverable, done-when, fastest path); /sharpen rewrites a rough prompt in full and sends it."
+  "version": "0.2.0",
+  "description": "Sharpens every prompt into a clear brief, loads a brain of your own files (you, the business, how you work) as context, and /sharpen rewrites a rough prompt in full and sends it."
 }
